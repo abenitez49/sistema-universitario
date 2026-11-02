@@ -2,25 +2,35 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Materia extends Model
 {
-    // 1. Autorizar estos campos para la asignación masiva
+    use HasFactory;
+
+    protected $table = 'materias';
+
     protected $fillable = [
         'nombre',
         'codigo',
+        'anio',
     ];
 
-    // 2. Ya que estamos aquí, dejamos preparadas las relaciones 
-    // para cuando hagamos la asignación de materias a profesores y alumnos
-    public function profesores() 
+    public function profesores()
     {
         return $this->belongsToMany(Profesor::class, 'materia_profesor');
     }
 
-    public function alumnos() 
+    public function alumnos()
     {
-        return $this->belongsToMany(Alumno::class, 'alumno_materia');
+        return $this->belongsToMany(Alumno::class, 'alumno_materia')
+                    ->withPivot('turno')
+                    ->withTimestamps();
+    }
+
+    public function asistencias()
+    {
+        return $this->hasMany(Asistencia::class);
     }
 }

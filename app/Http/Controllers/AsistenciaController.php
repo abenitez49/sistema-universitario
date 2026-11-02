@@ -2,99 +2,118 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Materia;
+use App\Models\Alumno;
 use App\Models\Asistencia;
+use App\Models\Materia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AsistenciaController extends Controller
 {
-    // Muestra la lista de materias para elegir
     public function index(Request $request)
     {
         $user = Auth::user();
-        $termino = $request->get('buscar');
 
-        // 1. Definimos el punto de partida de la consulta según el rol
-        if ($user->hasRole('Profesor') && !$user->hasRole('Administrador')) {
-            $profesor = $user->persona->profesor ?? null;
-            if ($profesor) {
-                $query = $profesor->materias(); // Relación directa de sus materias
-            } else {
-                $query = Materia::where('id', 0); // Vacío si hay un error de datos
+        // 1. Vista para Alumnos
+        if ($user->hasRole('alumno') || $user->hasRole('Alumno')) {
+            $alumno = $user->persona->alumno ?? null;
+            $asistencias = collect();
+            $materias = collect();
+
+            if ($alumno) {
+                $materias = $alumno->materias;
+                $asistencias = Asistencia::with('materia')
+                    ->where('alumno_id', $alumno->id)
+                    ->orderBy('fecha', 'desc')
+                    ->get();
             }
+
+            return view('asistencias.alumno', compact('alumno', 'materias', 'asistencias'));
+        }
+
+        // 2. Vista para Profesores / Administradores
+        $profesor = $user->persona->profesor ?? null;
+
+        if ($user->hasRole('Profesor') || $user->hasRole('profesor')) {
+            $materias = $profesor ? $profesor->materias : collect();
         } else {
-            $query = Materia::query(); // Administradores ven todas
+            // Administrador ve todas las materias
+            $materias = Materia::orderBy('nombre')->get();
         }
 
-        // 2. Si el usuario escribió algo en el buscador, filtramos esos resultados
-        if ($termino) {
-            $query->where(function($q) use ($termino) {
-                $q->where('codigo', 'like', '%' . $termino . '%')
-                  ->orWhere('nombre', 'like', '%' . $termino . '%');
-            });
+        $materiaSeleccionada = null;
+        $alumnos = collect();
+        $fecha = $request->get('fecha', date('Y-m-d'));
+        $turno = $request->get('turno', 'mañana');
+        $asistenciasExistentes = [];
+
+        if ($request->filled('materia_id')) {
+            $materiaSeleccionada = Materia::findOrFail($request->materia_id);
+            
+            // Traer únicamente alumnos asignados a esa materia y a ese turno
+            $alumnos = $materiaSeleccionada->alumnos()
+                ->wherePivot('turno', $turno)
+                ->with('persona')
+                ->get();
+
+            // Mapear asistencias ya registradas ese día en esa materia y turno
+            $asistenciasExistentes = Asistencia::where('materia_id', $materiaSeleccionada->id)
+                ->where('fecha', $fecha)
+                ->where('turno', $turno)
+                ->pluck('asistio', 'alumno_id')
+                ->toArray();
         }
 
-        // Ejecutamos la consulta contando alumnos y paginando
-        $materias = $query->withCount('alumnos')->paginate(10)->appends(['buscar' => $termino]);
-
-        return view('asistencias.index', compact('materias'));
+        return view('asistencias.index', compact(
+            'materias',
+            'materiaSeleccionada',
+            'alumnos',
+            'fecha',
+            'turno',
+            'asistenciasExistentes'
+        ));
     }
 
-    // Muestra la lista de alumnos de una materia específica en una fecha
-    public function show(Request $request, Materia $materia)
-    {
-        // Si no se envía fecha por el buscador, usamos la de hoy
-        $fecha = $request->fecha ?? date('Y-m-d');
-        
-        // Traemos a los alumnos matriculados ordenados por legajo
-        $alumnos = $materia->alumnos()->with('persona')->orderBy('legajo')->get();
-        
-        // Buscamos si ya se tomó lista ese día para precargar los datos
-        $asistencias = Asistencia::where('materia_id', $materia->id)
-                                 ->where('fecha', $fecha)
-                                 ->get()
-                                 ->keyBy('alumno_id'); // Facilita la búsqueda por ID en la vista
-
-        return view('asistencias.show', compact('materia', 'alumnos', 'fecha', 'asistencias'));
-    }
-
-    // Guarda el pase de lista de toda el aula
-    public function store(Request $request, Materia $materia)
+    public function store(Request $request)
     {
         $request->validate([
-            'fecha' => 'required|date',
-            'asistencia' => 'required|array'
+            'materia_id' => 'required|exists:materias,id',
+            'fecha'      => 'required|date',
+            'turno'      => 'required|in:mañana,tarde,noche',
+            'asistencias'=> 'nullable|array',
         ]);
 
-        foreach ($request->asistencia as $alumno_id => $horas) {
-            
-            // Calcular el porcentaje (Asumimos que Presente y Justificado = Asistencia Válida)
-            $asistenciasValidas = 0;
-            foreach (['hora_1', 'hora_2', 'hora_3', 'hora_4'] as $hora) {
-                if (isset($horas[$hora]) && in_array($horas[$hora], ['presente', 'justificado'])) {
-                    $asistenciasValidas++;
-                }
-            }
-            
-            $porcentaje = ($asistenciasValidas / 4) * 100;
+        $materiaId = $request->materia_id;
+        $fecha = $request->fecha;
+        $turno = $request->turno;
+        $checks = $request->input('asistencias', []);
 
-            // Actualiza el registro si ya existe ese día, o crea uno nuevo
+        // Obtener todos los alumnos que debían estar presentes en ese turno
+        $materia = Materia::findOrFail($materiaId);
+        $alumnosIds = $materia->alumnos()
+            ->wherePivot('turno', $turno)
+            ->pluck('alumnos.id');
+
+        foreach ($alumnosIds as $alumnoId) {
+            $asistio = isset($checks[$alumnoId]) ? 1 : 0;
+
             Asistencia::updateOrCreate(
-                ['materia_id' => $materia->id, 'alumno_id' => $alumno_id, 'fecha' => $request->fecha],
                 [
-                    'hora_1' => $horas['hora_1'] ?? 'ausente',
-                    'hora_2' => $horas['hora_2'] ?? 'ausente',
-                    'hora_3' => $horas['hora_3'] ?? 'ausente',
-                    'hora_4' => $horas['hora_4'] ?? 'ausente',
-                    'porcentaje' => $porcentaje
+                    'alumno_id'  => $alumnoId,
+                    'materia_id' => $materiaId,
+                    'fecha'      => $fecha,
+                    'turno'      => $turno,
+                ],
+                [
+                    'asistio'    => $asistio,
                 ]
             );
         }
 
-        return redirect()->back()->with('success', 'Lista de asistencia y porcentajes guardados exitosamente.');
+        return redirect()->route('asistencias.index', [
+            'materia_id' => $materiaId,
+            'fecha'      => $fecha,
+            'turno'      => $turno,
+        ])->with('success', 'Asistencias guardadas exitosamente.');
     }
 }
-
-
-

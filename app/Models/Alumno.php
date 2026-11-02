@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Alumno extends Model
 {
+    use HasFactory;
+
+    protected $table = 'alumnos';
+
     protected $fillable = [
         'persona_id',
-        'legajo'
+        'legajo',
     ];
 
     public function persona()
@@ -18,6 +23,13 @@ class Alumno extends Model
 
     public function materias()
     {
-        return $this->belongsToMany(Materia::class, 'alumno_materia');
+        return $this->belongsToMany(Materia::class, 'alumno_materia')
+                    ->withPivot('turno')
+                    ->withTimestamps();
+    }
+
+    public function asistencias()
+    {
+        return $this->hasMany(Asistencia::class);
     }
 }

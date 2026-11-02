@@ -2,47 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Materia;
 use App\Models\Alumno;
+use App\Models\Materia;
 use Illuminate\Http\Request;
 
 class AlumnoMateriaController extends Controller
 {
     public function index(Request $request)
     {
-        $termino = $request->get('buscar');
-        
-        $query = Materia::with('alumnos.persona');
+        $buscar = $request->get('buscar');
 
-        if ($termino) {
-            $query->where(function($q) use ($termino) {
-                $q->where('codigo', 'like', '%' . $termino . '%')
-                ->orWhere('nombre', 'like', '%' . $termino . '%');
-            });
-        }
+        $alumnos = Alumno::with(['persona', 'materias'])
+            ->when($buscar, function ($query, $buscar) {
+                $query->where('legajo', 'like', "%{$buscar}%")
+                    ->orWhereHas('persona', function ($q) use ($buscar) {
+                        $q->where('nombres', 'like', "%{$buscar}%")
+                          ->orWhere('apellidos', 'like', "%{$buscar}%")
+                          ->orWhere('documento', 'like', "%{$buscar}%");
+                    });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
-        $materias = $query->paginate(10)->appends(['buscar' => $termino]);
-        $alumnos = Alumno::with('persona')->get();
-        
-        return view('asignaciones.alumnos.index', compact('materias', 'alumnos'));
+        $materias = Materia::orderBy('nombre')->get();
+
+        return view('asignaciones.alumnos.index', compact('alumnos', 'materias'));
     }
 
     public function store(Request $request, Materia $materia)
     {
         $request->validate([
-            'alumno_id' => 'required|exists:alumnos,id'
+            'alumno_id' => 'required|exists:alumnos,id',
+            'turno'     => 'required|in:mañana,tarde,noche',
         ]);
 
-        // Evita matricular al mismo alumno dos veces en la misma materia
-        $materia->alumnos()->syncWithoutDetaching([$request->alumno_id]);
+        $alumno = Alumno::findOrFail($request->alumno_id);
 
-        return redirect()->back()->with('success', 'Alumno matriculado correctamente.');
+        // Se asigna o actualiza el turno de la matriculación
+        $alumno->materias()->syncWithoutDetaching([
+            $materia->id => ['turno' => $request->turno]
+        ]);
+
+        return redirect()->route('matricular-alumnos.index')
+            ->with('success', 'Alumno matriculado exitosamente en ' . $materia->nombre . ' (Turno: ' . ucfirst($request->turno) . ').');
     }
 
     public function destroy(Materia $materia, Alumno $alumno)
     {
-        $materia->alumnos()->detach($alumno->id);
-        
-        return redirect()->back()->with('success', 'Alumno dado de baja de la materia.');
+        $alumno->materias()->detach($materia->id);
+
+        return redirect()->route('matricular-alumnos.index')
+            ->with('success', 'Matriculación eliminada exitosamente.');
     }
 }

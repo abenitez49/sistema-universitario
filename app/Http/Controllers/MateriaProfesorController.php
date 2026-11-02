@@ -8,42 +8,54 @@ use Illuminate\Http\Request;
 
 class MateriaProfesorController extends Controller
 {
+    /**
+     * Display a listing of the resource.
+     */
     public function index(Request $request)
     {
-        $termino = $request->get('buscar');
-        
-        $query = Materia::with('profesores.persona');
+        $buscar = $request->get('buscar');
 
-        if ($termino) {
-            $query->where(function($q) use ($termino) {
-                $q->where('codigo', 'like', '%' . $termino . '%')
-                ->orWhere('nombre', 'like', '%' . $termino . '%');
-            });
-        }
+        $profesores = Profesor::with(['persona', 'materias'])
+            ->when($buscar, function ($query, $buscar) {
+                $query->whereHas('persona', function ($q) use ($buscar) {
+                    $q->where('nombres', 'like', "%{$buscar}%")
+                      ->orWhere('apellidos', 'like', "%{$buscar}%")
+                      ->orWhere('documento', 'like', "%{$buscar}%");
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
-        $materias = $query->paginate(10)->appends(['buscar' => $termino]);
-        $profesores = Profesor::with('persona')->get();
-        
-        return view('asignaciones.profesores.index', compact('materias', 'profesores'));
+        $materias = Materia::orderBy('nombre')->get();
+
+        return view('asignaciones.profesores.index', compact('profesores', 'materias'));
     }
 
+    /**
+     * Store a newly created resource in storage.
+     */
     public function store(Request $request, Materia $materia)
     {
         $request->validate([
-            'profesor_id' => 'required|exists:profesores,id'
+            'profesor_id' => 'required|exists:profesores,id',
         ]);
 
-        // syncWithoutDetaching vincula al profesor sin borrar a los demás y evita duplicados
-        $materia->profesores()->syncWithoutDetaching([$request->profesor_id]);
+        $profesor = Profesor::findOrFail($request->profesor_id);
+        $profesor->materias()->syncWithoutDetaching([$materia->id]);
 
-        return redirect()->back()->with('success', 'Profesor asignado correctamente a la materia.');
+        return redirect()->route('asignar-profesores.index')
+            ->with('success', 'Materia asignada al profesor correctamente.');
     }
 
+    /**
+     * Remove the specified resource from storage.
+     */
     public function destroy(Materia $materia, Profesor $profesor)
     {
-        // detach rompe el vínculo en la tabla intermedia
-        $materia->profesores()->detach($profesor->id);
-        
-        return redirect()->back()->with('success', 'Profesor desvinculado de la materia.');
+        $profesor->materias()->detach($materia->id);
+
+        return redirect()->route('asignar-profesores.index')
+            ->with('success', 'Asignación eliminada exitosamente.');
     }
 }

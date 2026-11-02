@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Profesor extends Model
 {
-    protected $table = 'profesores'; // Forzamos el nombre en español
+    use HasFactory;
+
+    protected $table = 'profesores';
 
     protected $fillable = [
         'persona_id',
-        'titulo'
     ];
 
     public function persona()

@@ -2,16 +2,30 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Asistencia extends Model
 {
+    use HasFactory;
+
+    protected $table = 'asistencias';
+
     protected $fillable = [
-        'materia_id', 'alumno_id', 'fecha',
-        'hora_1', 'hora_2', 'hora_3', 'hora_4', 
-        'porcentaje'
+        'alumno_id',
+        'materia_id',
+        'fecha',
+        'turno',
+        'asistio',
     ];
 
-    public function alumno() { return $this->belongsTo(Alumno::class); }
-    public function materia() { return $this->belongsTo(Materia::class); }
+    public function alumno()
+    {
+        return $this->belongsTo(Alumno::class);
+    }
+
+    public function materia()
+    {
+        return $this->belongsTo(Materia::class);
+    }
 }

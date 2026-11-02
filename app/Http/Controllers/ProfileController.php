@@ -12,20 +12,28 @@ use Illuminate\View\View;
 class ProfileController extends Controller
 {
     /**
-     * Display the user's profile form.
+     * Mostrar el formulario del perfil.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
+        if ($request->user()->email === 'admin@admin.com') {
+            return redirect()->route('dashboard')->with('error', 'El perfil de Administrador General está protegido y no puede ser modificado.');
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Actualizar la información del perfil.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
+        if ($request->user()->email === 'admin@admin.com') {
+            return redirect()->route('dashboard')->with('error', 'El perfil de Administrador General no puede ser modificado.');
+        }
+
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
@@ -38,10 +46,14 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
+     * Eliminar la cuenta del usuario.
      */
     public function destroy(Request $request): RedirectResponse
     {
+        if ($request->user()->email === 'admin@admin.com') {
+            return redirect()->route('dashboard')->with('error', 'No se puede eliminar la cuenta del Administrador General.');
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

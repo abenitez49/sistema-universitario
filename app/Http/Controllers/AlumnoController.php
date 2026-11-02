@@ -4,81 +4,128 @@ namespace App\Http\Controllers;
 
 use App\Models\Alumno;
 use App\Models\Persona;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class AlumnoController extends Controller
 {
+    private function generarProximaMatricula(): string
+    {
+        $anio = date('Y');
+        $ultimoAlumno = Alumno::latest('id')->first();
+        $siguienteNumero = $ultimoAlumno ? ($ultimoAlumno->id + 1) : 1;
+        return sprintf('ALU-%s-%04d', $anio, $siguienteNumero);
+    }
+
     public function index(Request $request)
     {
-        $termino = $request->get('buscar');
+        $buscar = $request->get('buscar');
 
-        // Iniciamos la consulta base (incluyendo la relación 'persona')
-        $query = Alumno::with('persona')->latest();
+        $alumnos = Alumno::with(['persona.user'])
+            ->when($buscar, function ($query, $buscar) {
+                $query->where('legajo', 'like', "%{$buscar}%")
+                    ->orWhereHas('persona', function ($q) use ($buscar) {
+                        $q->where('nombres', 'like', "%{$buscar}%")
+                          ->orWhere('apellidos', 'like', "%{$buscar}%")
+                          ->orWhere('documento', 'like', "%{$buscar}%");
+                    })
+                    ->orWhereHas('persona.user', function ($q) use ($buscar) {
+                        $q->where('username', 'like', "%{$buscar}%")
+                          ->orWhere('email', 'like', "%{$buscar}%");
+                    });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
-        // Si se envió un término de búsqueda, aplicamos los filtros
-        if ($termino) {
-            $query->where(function($q) use ($termino) {
-                // Buscamos coincidencia en el legajo del alumno...
-                $q->where('legajo', 'like', '%' . $termino . '%')
-                // ... o buscamos coincidencia en nombres o apellidos de su persona relacionada
-                ->orWhereHas('persona', function($qPersona) use ($termino) {
-                    $qPersona->where('nombres', 'like', '%' . $termino . '%')
-                            ->orWhere('apellidos', 'like', '%' . $termino . '%');
-                });
-            });
-        }
+        $proximaMatricula = $this->generarProximaMatricula();
 
-        // Paginamos los resultados. 'appends' mantiene el parámetro 'buscar' al cambiar de página.
-        $alumnos = $query->paginate(10)->appends(['buscar' => $termino]);
-
-        return view('alumnos.index', compact('alumnos'));
+        return view('alumnos.index', compact('alumnos', 'proximaMatricula'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'documento' => 'required|string|unique:personas,documento',
-            'nombres' => 'required|string|max:255',
-            'apellidos' => 'required|string|max:255',
+            'documento'        => 'required|string|max:20|unique:personas,documento',
+            'nombres'          => 'required|string|max:100',
+            'apellidos'        => 'required|string|max:100',
             'fecha_nacimiento' => 'required|date',
-            'legajo' => 'required|string|unique:alumnos,legajo',
+            'username'         => 'required|string|max:50|alpha_dash|unique:users,username',
+            'email'            => 'required|email|max:255|unique:users,email',
+            'password'         => 'required|string|min:8|confirmed',
         ]);
 
-        DB::transaction(function () use ($request) {
-            $persona = Persona::create($request->only(['documento', 'nombres', 'apellidos', 'fecha_nacimiento']));
-            
+        $matricula = $this->generarProximaMatricula();
+
+        DB::transaction(function () use ($request, $matricula) {
+            $persona = Persona::create([
+                'documento'        => $request->documento,
+                'nombres'          => $request->nombres,
+                'apellidos'        => $request->apellidos,
+                'fecha_nacimiento' => $request->fecha_nacimiento,
+            ]);
+
             Alumno::create([
                 'persona_id' => $persona->id,
-                'legajo' => $request->legajo,
+                'legajo'     => $matricula,
             ]);
+
+            $user = User::create([
+                'persona_id' => $persona->id,
+                'username'   => strtolower($request->username),
+                'email'      => $request->email,
+                'password'   => Hash::make($request->password),
+            ]);
+
+            $rolAlumno = Role::firstOrCreate(['name' => 'alumno']);
+            $user->assignRole($rolAlumno);
         });
 
-        return redirect()->back()->with('success', 'Alumno registrado correctamente.');
+        return redirect()->route('alumnos.index')->with('success', 'Alumno matriculado con éxito (Matrícula: ' . $matricula . ').');
     }
 
     public function update(Request $request, Alumno $alumno)
     {
         $request->validate([
-            'documento' => 'required|string|unique:personas,documento,' . $alumno->persona_id,
-            'nombres' => 'required|string|max:255',
-            'apellidos' => 'required|string|max:255',
+            'documento'        => 'required|string|max:20|unique:personas,documento,' . $alumno->persona_id,
+            'nombres'          => 'required|string|max:100',
+            'apellidos'        => 'required|string|max:100',
             'fecha_nacimiento' => 'required|date',
-            'legajo' => 'required|string|unique:alumnos,legajo,' . $alumno->id,
         ]);
 
         DB::transaction(function () use ($request, $alumno) {
-            $alumno->persona->update($request->only(['documento', 'nombres', 'apellidos', 'fecha_nacimiento']));
-            $alumno->update(['legajo' => $request->legajo]);
+            $alumno->persona->update([
+                'documento'        => $request->documento,
+                'nombres'          => $request->nombres,
+                'apellidos'        => $request->apellidos,
+                'fecha_nacimiento' => $request->fecha_nacimiento,
+            ]);
         });
 
-        return redirect()->back()->with('success', 'Alumno actualizado correctamente.');
+        return redirect()->route('alumnos.index')->with('success', 'Datos del alumno actualizados exitosamente.');
     }
 
     public function destroy(Alumno $alumno)
     {
-        // Al eliminar la persona base, el alumno se elimina automáticamente por cascada
-        $alumno->persona->delete();
-        return redirect()->back()->with('success', 'Alumno eliminado correctamente.');
+        DB::transaction(function () use ($alumno) {
+            $alumno->materias()->detach();
+            $alumno->asistencias()->delete();
+
+            $persona = $alumno->persona;
+
+            $alumno->delete();
+
+            if ($persona) {
+                if ($persona->user) {
+                    $persona->user->delete();
+                }
+                $persona->delete();
+            }
+        });
+
+        return redirect()->route('alumnos.index')->with('success', 'Alumno y cuenta eliminados exitosamente.');
     }
 }

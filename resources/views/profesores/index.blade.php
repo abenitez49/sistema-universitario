@@ -50,7 +50,7 @@
                                 <input type="text" 
                                     name="buscar" 
                                     class="form-control form-control-lg fs-6" 
-                                    placeholder="Buscar por nombre o documento..."
+                                    placeholder="Buscar por nombre, CI o usuario..." 
                                     value="{{ request('buscar') }}">
                                 <button class="btn btn-secondary ms-2" type="submit">Buscar</button>
                                 @if(request('buscar'))
@@ -64,32 +64,36 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
+                                    <th scope="col">Código Docente</th>
                                     <th scope="col">Documento</th>
-                                    <th scope="col">Título</th>
                                     <th scope="col">Nombre Completo</th>
+                                    <th scope="col">Usuario</th>
+                                    <th scope="col">Correo Electrónico</th>
                                     <th scope="col" class="text-end">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($profesores as $profesor)
                                     <tr>
-                                        <td class="text-secondary">{{ $profesor->persona->documento ?? '' }}</td>
-                                        <td>
-                                            @if($profesor->titulo)
-                                                <span class="badge bg-secondary rounded-pill fw-normal">{{ $profesor->titulo }}</span>
-                                            @else
-                                                <span class="text-muted small">-</span>
-                                            @endif
+                                        <td class="text-primary fw-bold">
+                                            DOC-{{ date('Y') }}-{{ sprintf('%04d', $profesor->id) }}
                                         </td>
+                                        <td class="text-secondary">{{ $profesor->persona->documento ?? 'S/D' }}</td>
                                         <td class="fw-medium" style="color: #1e293b;">
                                             {{ $profesor->persona->nombres ?? '' }} {{ $profesor->persona->apellidos ?? '' }}
                                         </td>
+                                        <td>
+                                            <span class="badge bg-light text-primary border">
+                                                {{ $profesor->persona->user->username ?? 'Sin usuario' }}
+                                            </span>
+                                        </td>
+                                        <td class="text-secondary">{{ $profesor->persona->user->email ?? 'Sin correo' }}</td>
                                         <td class="text-end">
                                             <button class="btn btn-editar btn-sm fw-medium px-3 py-1 me-2 rounded-3" 
                                                     data-bs-toggle="modal" data-bs-target="#editarProfesorModal{{ $profesor->id }}">
                                                 Editar
                                             </button>
-                                            <form action="{{ route('profesores.destroy', $profesor) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Seguro que deseas eliminar este profesor?');">
+                                            <form action="{{ route('profesores.destroy', $profesor->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Seguro que deseas eliminar este profesor?');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-eliminar btn-sm fw-medium px-3 py-1 rounded-3">
@@ -100,8 +104,8 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center py-5 text-muted">
-                                            No hay profesores registrados.
+                                        <td colspan="6" class="text-center py-5 text-muted">
+                                            No hay registros de profesores.
                                         </td>
                                     </tr>
                                 @endforelse
@@ -118,9 +122,9 @@
         </div>
     </div>
 
-    <!-- Modal Crear -->
+    <!-- Modal Crear Profesor -->
     <div class="modal fade" id="crearProfesorModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow rounded-4">
                 <form method="POST" action="{{ route('profesores.store') }}">
                     @csrf
@@ -130,48 +134,74 @@
                     </div>
                     <div class="modal-body px-4 py-4">
                         
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <label class="form-label fw-medium text-secondary">Documento <span class="text-danger">*</span></label>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Código Docente (Automático)</label>
+                                <input type="text" class="form-control bg-light text-primary fw-bold" value="{{ $proximoCodigo }}" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Documento de Identidad <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="documento" value="{{ old('documento') }}" required>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-medium text-secondary">Título</label>
-                                <input type="text" class="form-control" name="titulo" value="{{ old('titulo') }}" placeholder="Ej: Ing., Lic.">
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-medium text-secondary">Nacimiento <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" name="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}" required>
                             </div>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-6">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label fw-medium text-secondary">Nombres <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="nombres" value="{{ old('nombres') }}" required>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label fw-medium text-secondary">Apellidos <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="apellidos" value="{{ old('apellidos') }}" required>
                             </div>
                         </div>
-                        
+
+                        <div class="mb-3">
+                            <label class="form-label fw-medium text-secondary">Fecha de Nacimiento <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}" required>
+                        </div>
+
+                        <hr class="my-4 text-muted">
+                        <h6 class="fw-bold text-primary mb-3">Datos de Cuenta de Acceso</h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Usuario <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="username" value="{{ old('username') }}" required>
+                                <small class="text-muted">Se utilizará para iniciar sesión.</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Correo Electrónico <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" name="email" value="{{ old('email') }}" required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Contraseña <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control" name="password" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-medium text-secondary">Confirmar Contraseña <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control" name="password_confirmation" required>
+                            </div>
+                        </div>
+
                     </div>
                     <div class="modal-footer border-0 pt-0 px-4 pb-4 bg-white">
                         <button type="button" class="btn btn-light fw-medium px-4" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-nuevo text-white fw-medium px-4">Guardar</button>
+                        <button type="submit" class="btn btn-nuevo text-white fw-medium px-4">Guardar Profesor</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- Modales Editar -->
+    <!-- Modales Editar Profesor -->
     @foreach ($profesores as $profesor)
         <div class="modal fade" id="editarProfesorModal{{ $profesor->id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow rounded-4">
-                    <!-- Ajuste de ruta usando la variable $profesore por el plural de resource -->
                     <form method="POST" action="{{ route('profesores.update', $profesor->id) }}">
                         @csrf
                         @method('PUT')
@@ -180,33 +210,22 @@
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body px-4 py-4">
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium text-secondary">Documento <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" name="documento" value="{{ old('documento', $profesor->persona->documento ?? '') }}" required>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium text-secondary">Título</label>
-                                    <input type="text" class="form-control" name="titulo" value="{{ old('titulo', $profesor->titulo) }}">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-medium text-secondary">Nacimiento <span class="text-danger">*</span></label>
-                                    <input type="date" class="form-control" name="fecha_nacimiento" value="{{ old('fecha_nacimiento', $profesor->persona->fecha_nacimiento ?? '') }}" required>
-                                </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-medium text-secondary">Documento de Identidad <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="documento" value="{{ old('documento', $profesor->persona->documento ?? '') }}" required>
                             </div>
-
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-medium text-secondary">Nombres <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" name="nombres" value="{{ old('nombres', $profesor->persona->nombres ?? '') }}" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-medium text-secondary">Apellidos <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" name="apellidos" value="{{ old('apellidos', $profesor->persona->apellidos ?? '') }}" required>
-                                </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-medium text-secondary">Nombres <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="nombres" value="{{ old('nombres', $profesor->persona->nombres ?? '') }}" required>
                             </div>
-
+                            <div class="mb-3">
+                                <label class="form-label fw-medium text-secondary">Apellidos <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="apellidos" value="{{ old('apellidos', $profesor->persona->apellidos ?? '') }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-medium text-secondary">Fecha de Nacimiento <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="fecha_nacimiento" value="{{ old('fecha_nacimiento', $profesor->persona->fecha_nacimiento ?? '') }}" required>
+                            </div>
                         </div>
                         <div class="modal-footer border-0 pt-0 px-4 pb-4 bg-white">
                             <button type="button" class="btn btn-light fw-medium px-4" data-bs-dismiss="modal">Cancelar</button>

@@ -7,51 +7,75 @@ use Illuminate\Http\Request;
 
 class MateriaController extends Controller
 {
+    private function generarProximoCodigoMateria(): string
+    {
+        $anio = date('Y');
+        $ultimaMateria = Materia::latest('id')->first();
+        $siguienteNumero = $ultimaMateria ? ($ultimaMateria->id + 1) : 1;
+        return sprintf('MAT-%s-%04d', $anio, $siguienteNumero);
+    }
+
     public function index(Request $request)
     {
-        $termino = $request->get('buscar');
-        $query = Materia::latest();
+        $buscar = $request->get('buscar');
 
-        if ($termino) {
-            $query->where(function($q) use ($termino) {
-                $q->where('codigo', 'like', '%' . $termino . '%')
-                ->orWhere('nombre', 'like', '%' . $termino . '%');
-            });
-        }
+        $materias = Materia::when($buscar, function ($query, $buscar) {
+                $query->where('nombre', 'like', "%{$buscar}%")
+                      ->orWhere('codigo', 'like', "%{$buscar}%");
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
-        $materias = $query->paginate(10)->appends(['buscar' => $termino]);
-        return view('materias.index', compact('materias'));
+        $proximoCodigo = $this->generarProximoCodigoMateria();
+
+        return view('materias.index', compact('materias', 'proximoCodigo'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'codigo' => 'required|string|unique:materias,codigo|max:50',
+        $codigoGenerado = $this->generarProximoCodigoMateria();
+
+        $request->validate([
+            'nombre' => 'required|string|max:150|unique:materias,nombre',
+            'anio'   => 'required|integer|min:1|max:5',
         ]);
 
-        Materia::create($validated);
-        
-        // Redirigimos hacia atrás enviando un mensaje de éxito a la vista
-        return redirect()->back()->with('success', 'Materia registrada correctamente.');
+        Materia::create([
+            'nombre' => $request->nombre,
+            'codigo' => $codigoGenerado,
+            'anio'   => $request->anio,
+        ]);
+
+        return redirect()->route('materias.index')
+            ->with('success', 'Materia registrada exitosamente con código: ' . $codigoGenerado);
     }
 
     public function update(Request $request, Materia $materia)
     {
-        $validated = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'codigo' => 'required|string|max:50|unique:materias,codigo,' . $materia->id,
+        $request->validate([
+            'nombre' => 'required|string|max:150|unique:materias,nombre,' . $materia->id,
+            'anio'   => 'required|integer|min:1|max:5',
         ]);
 
-        $materia->update($validated);
-        
-        return redirect()->back()->with('success', 'Materia actualizada correctamente.');
+        $materia->update([
+            'nombre' => $request->nombre,
+            'anio'   => $request->anio,
+        ]);
+
+        return redirect()->route('materias.index')
+            ->with('success', 'Materia actualizada correctamente.');
     }
 
     public function destroy(Materia $materia)
     {
+        // Desvincular relaciones previas para evitar conflictos de claves foráneas
+        $materia->profesores()->detach();
+        $materia->alumnos()->detach();
+        $materia->asistencias()->delete();
         $materia->delete();
-        
-        return redirect()->back()->with('success', 'Materia eliminada correctamente.');
+
+        return redirect()->route('materias.index')
+            ->with('success', 'Materia eliminada exitosamente.');
     }
 }

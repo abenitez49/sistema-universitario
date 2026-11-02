@@ -11,16 +11,17 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['persona_id', 'username', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable {
+class User extends Authenticatable 
+{
     use HasRoles, HasFactory, Notifiable;
 
     protected $fillable = [
-        'persona_id', // Agregado
+        'persona_id',
+        'username',
         'email',
         'password',
-        // 'name', <- Eliminar esta línea
     ];
 
     /**
@@ -37,7 +38,8 @@ class User extends Authenticatable {
     }
 
     // Un usuario pertenece a una persona
-    public function persona() { 
+    public function persona() 
+    { 
         return $this->belongsTo(Persona::class); 
     }
 }
