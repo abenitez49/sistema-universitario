@@ -110,10 +110,22 @@ class AlumnoController extends Controller
 
     public function destroy(Alumno $alumno)
     {
-        DB::transaction(function () use ($alumno) {
-            $alumno->materias()->detach();
-            $alumno->asistencias()->delete();
+        $motivos = [];
 
+        if ($alumno->materias()->exists()) {
+            $motivos[] = 'materias matriculadas';
+        }
+
+        if ($alumno->asistencias()->exists()) {
+            $motivos[] = 'registros de asistencia';
+        }
+
+        if (!empty($motivos)) {
+            return redirect()->route('alumnos.index')
+                ->with('error', 'No se puede eliminar el alumno porque tiene ' . implode(', ', $motivos) . '.');
+        }
+
+        DB::transaction(function () use ($alumno) {
             $persona = $alumno->persona;
 
             $alumno->delete();
@@ -126,6 +138,7 @@ class AlumnoController extends Controller
             }
         });
 
-        return redirect()->route('alumnos.index')->with('success', 'Alumno y cuenta eliminados exitosamente.');
+        return redirect()->route('alumnos.index')
+            ->with('success', 'Alumno y cuenta eliminados exitosamente.');
     }
 }

@@ -8,9 +8,19 @@
         .table th { color: #6c757d; font-weight: 500; font-size: 0.9rem; }
     </style>
 
+    @php
+        $badgeHora = function ($estado) {
+            return match ($estado) {
+                'presente'    => ['bg-success-subtle text-success', 'P'],
+                'justificado' => ['bg-warning-subtle text-warning', 'J'],
+                default       => ['bg-danger-subtle text-danger', 'A'],
+            };
+        };
+    @endphp
+
     <div class="min-vh-100 bg-panel py-5">
         <div class="container-fluid px-4" style="max-width: 1200px;">
-            
+
             <h2 class="fw-bold mb-4" style="color: #0f172a;">Mis Asistencias y Materias</h2>
 
             <!-- Ficha del Estudiante -->
@@ -20,7 +30,7 @@
                         {{ Auth::user()->persona->nombres ?? '' }} {{ Auth::user()->persona->apellidos ?? '' }}
                     </h5>
                     <p class="mb-0 text-muted">
-                        <strong>Matrícula:</strong> {{ $alumno->legajo ?? 'Sin matrícula' }} | 
+                        <strong>Matrícula:</strong> {{ $alumno->legajo ?? 'Sin matrícula' }} |
                         <strong>Documento:</strong> {{ Auth::user()->persona->documento ?? 'S/D' }}
                     </p>
                 </div>
@@ -38,11 +48,19 @@
                                     <th scope="col">Fecha de Clase</th>
                                     <th scope="col">Materia</th>
                                     <th scope="col">Turno</th>
-                                    <th scope="col" class="text-center">Estado</th>
+                                    <th scope="col" class="text-center">1ra</th>
+                                    <th scope="col" class="text-center">2da</th>
+                                    <th scope="col" class="text-center">3ra</th>
+                                    <th scope="col" class="text-center">4ta</th>
+                                    <th scope="col" class="text-center">%</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($asistencias as $asistencia)
+                                    @php
+                                        $pct = (float) ($asistencia->porcentaje ?? 100);
+                                        $pctFormateado = rtrim(rtrim(number_format($pct, 2, '.', ''), '0'), '.');
+                                    @endphp
                                     <tr>
                                         <td class="fw-bold text-secondary">
                                             {{ \Carbon\Carbon::parse($asistencia->fecha)->format('d/m/Y') }}
@@ -55,21 +73,19 @@
                                                 {{ ucfirst($asistencia->turno ?? 'mañana') }}
                                             </span>
                                         </td>
-                                        <td class="text-center">
-                                            @if($asistencia->asistio)
-                                                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold">
-                                                    ✓ Presente
-                                                </span>
-                                            @else
-                                                <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-bold">
-                                                    ✗ Ausente
-                                                </span>
-                                            @endif
+                                        @foreach(['hora_1', 'hora_2', 'hora_3', 'hora_4'] as $h)
+                                            @php [$clase, $letra] = $badgeHora($asistencia->{$h} ?? 'ausente'); @endphp
+                                            <td class="text-center">
+                                                <span class="badge {{ $clase }} px-2 py-1 rounded-pill fw-bold">{{ $letra }}</span>
+                                            </td>
+                                        @endforeach
+                                        <td class="text-center fw-bold">
+                                            {{ $pctFormateado }}%
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center py-5 text-muted">
+                                        <td colspan="8" class="text-center py-5 text-muted">
                                             Aún no tienes registros de asistencia cargados en el sistema.
                                         </td>
                                     </tr>

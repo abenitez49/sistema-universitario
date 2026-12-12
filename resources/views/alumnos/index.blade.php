@@ -16,7 +16,7 @@
 
     <div class="min-vh-100 bg-panel py-5">
         <div class="container-fluid px-4" style="max-width: 1200px;">
-            
+
             <h2 class="fw-bold mb-4" style="color: #0f172a;">Gestión de Alumnos</h2>
 
             @if(session('success'))
@@ -25,7 +25,14 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
-            
+
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+
             @if($errors->any())
                 <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
                     <ul class="mb-0 ps-3">
@@ -39,18 +46,18 @@
 
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-4 p-md-5">
-                    
+
                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
                         <button class="btn btn-nuevo text-white fw-medium px-4 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#crearAlumnoModal">
                             Nuevo Alumno
                         </button>
-                        
+
                         <div style="max-width: 350px; width: 100%;">
                             <form action="{{ route('alumnos.index') }}" method="GET" class="d-flex">
-                                <input type="text" 
-                                    name="buscar" 
-                                    class="form-control form-control-lg fs-6" 
-                                    placeholder="Buscar por matrícula, nombre o usuario..." 
+                                <input type="text"
+                                    name="buscar"
+                                    class="form-control form-control-lg fs-6"
+                                    placeholder="Buscar por matrícula, nombre o usuario..."
                                     value="{{ request('buscar') }}">
                                 <button class="btn btn-secondary ms-2" type="submit">Buscar</button>
                                 @if(request('buscar'))
@@ -87,7 +94,7 @@
                                         </td>
                                         <td class="text-secondary">{{ $alumno->persona->user->email ?? 'Sin correo' }}</td>
                                         <td class="text-end">
-                                            <button class="btn btn-editar btn-sm fw-medium px-3 py-1 me-2 rounded-3" 
+                                            <button class="btn btn-editar btn-sm fw-medium px-3 py-1 me-2 rounded-3"
                                                     data-bs-toggle="modal" data-bs-target="#editarAlumnoModal{{ $alumno->id }}">
                                                 Editar
                                             </button>
@@ -131,7 +138,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body px-4 py-4">
-                        
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-medium text-secondary">Matrícula (Automática)</label>
@@ -160,7 +167,12 @@
                         </div>
 
                         <hr class="my-4 text-muted">
-                        <h6 class="fw-bold text-primary mb-3">Datos de Cuenta de Acceso</h6>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h6 class="fw-bold text-primary mb-0">Datos de Cuenta de Acceso</h6>
+                            <button type="button" class="btn btn-outline-primary btn-sm fw-medium" onclick="generarPasswordAlumno()">
+                                Generar contraseña segura (10 caracteres)
+                            </button>
+                        </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -177,12 +189,24 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-medium text-secondary">Contraseña <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" name="password" required>
+                                <div class="input-group">
+                                    <input type="password" id="alumno_password" class="form-control" name="password" required>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePasswordAlumno()" title="Mostrar/Ocultar">
+                                        Ver
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" id="btnCopiarPasswordAlumno" onclick="copiarPasswordAlumno()" title="Copiar contraseña">
+                                        Copiar
+                                    </button>
+                                </div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-medium text-secondary">Confirmar Contraseña <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" name="password_confirmation" required>
+                                <input type="password" id="alumno_password_confirmation" class="form-control" name="password_confirmation" required>
                             </div>
+                        </div>
+
+                        <div id="alertaPasswordAlumno" class="alert alert-warning border-warning-subtle d-none mb-0 py-2 px-3 small" role="alert">
+                            <strong>Importante:</strong> Memoriza esta contraseña o guárdala en un lugar seguro antes de registrar al alumno, ya que no volverá a mostrarse en pantalla.
                         </div>
 
                     </div>
@@ -234,4 +258,68 @@
             </div>
         </div>
     @endforeach
+
+    <script>
+        function randomIntAlumno(max) {
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            return array[0] % max;
+        }
+
+        function generarPasswordAlumno() {
+            const mayusculas = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const minusculas = 'abcdefghijkmnopqrstuvwxyz';
+            const numeros    = '23456789';
+            const especiales = '@#$%&*!?+-';
+            const todos      = mayusculas + minusculas + numeros + especiales;
+
+            const chars = [
+                mayusculas[randomIntAlumno(mayusculas.length)],
+                minusculas[randomIntAlumno(minusculas.length)],
+                numeros[randomIntAlumno(numeros.length)],
+                especiales[randomIntAlumno(especiales.length)],
+            ];
+
+            for (let i = chars.length; i < 10; i++) {
+                chars.push(todos[randomIntAlumno(todos.length)]);
+            }
+
+            for (let i = chars.length - 1; i > 0; i--) {
+                const j = randomIntAlumno(i + 1);
+                [chars[i], chars[j]] = [chars[j], chars[i]];
+            }
+
+            const password = chars.join('');
+            const inputPass = document.getElementById('alumno_password');
+            const inputConf = document.getElementById('alumno_password_confirmation');
+
+            inputPass.value = password;
+            inputConf.value = password;
+
+            inputPass.type = 'text';
+            inputConf.type = 'text';
+
+            document.getElementById('alertaPasswordAlumno').classList.remove('d-none');
+        }
+
+        function togglePasswordAlumno() {
+            const inputPass = document.getElementById('alumno_password');
+            const inputConf = document.getElementById('alumno_password_confirmation');
+            const nuevoTipo = inputPass.type === 'password' ? 'text' : 'password';
+            inputPass.type = nuevoTipo;
+            inputConf.type = nuevoTipo;
+        }
+
+        function copiarPasswordAlumno() {
+            const inputPass = document.getElementById('alumno_password');
+            if (!inputPass.value) return;
+
+            navigator.clipboard.writeText(inputPass.value).then(() => {
+                const btn = document.getElementById('btnCopiarPasswordAlumno');
+                const textoOriginal = btn.textContent;
+                btn.textContent = '¡Copiado!';
+                setTimeout(() => btn.textContent = textoOriginal, 1800);
+            });
+        }
+    </script>
 </x-app-layout>

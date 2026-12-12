@@ -108,16 +108,16 @@ class ProfesorController extends Controller
     {
         $profesor = Profesor::with(['persona.user', 'materias'])->findOrFail($id);
 
-        DB::transaction(function () use ($profesor) {
-            // 1. Desvincular cátedras asignadas en la tabla pivote
-            $profesor->materias()->detach();
+        if ($profesor->materias()->exists()) {
+            return redirect()->route('profesores.index')
+                ->with('error', 'No se puede eliminar el profesor porque tiene materias asignadas. Primero desvincúlalas.');
+        }
 
+        DB::transaction(function () use ($profesor) {
             $persona = $profesor->persona;
 
-            // 2. Eliminar el registro de profesor
             $profesor->delete();
 
-            // 3. Eliminar usuario y persona vinculados
             if ($persona) {
                 if ($persona->user) {
                     $persona->user->delete();
@@ -126,6 +126,7 @@ class ProfesorController extends Controller
             }
         });
 
-        return redirect()->route('profesores.index')->with('success', 'Profesor y cuenta eliminados exitosamente.');
+        return redirect()->route('profesores.index')
+            ->with('success', 'Profesor y cuenta eliminados exitosamente.');
     }
 }

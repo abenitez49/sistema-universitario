@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Alumno;
 use App\Models\Asistencia;
 use App\Models\Materia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class AsistenciaController extends Controller
 {
@@ -37,7 +37,6 @@ class AsistenciaController extends Controller
         if ($user->hasRole('Profesor') || $user->hasRole('profesor')) {
             $materias = $profesor ? $profesor->materias : collect();
         } else {
-            // Administrador ve todas las materias
             $materias = Materia::orderBy('nombre')->get();
         }
 
@@ -45,23 +44,20 @@ class AsistenciaController extends Controller
         $alumnos = collect();
         $fecha = $request->get('fecha', date('Y-m-d'));
         $turno = $request->get('turno', 'mañana');
-        $asistenciasExistentes = [];
+        $asistenciasExistentes = collect();
 
         if ($request->filled('materia_id')) {
             $materiaSeleccionada = Materia::findOrFail($request->materia_id);
-            
-            // Traer únicamente alumnos asignados a esa materia y a ese turno
+
             $alumnos = $materiaSeleccionada->alumnos()
                 ->wherePivot('turno', $turno)
                 ->with('persona')
                 ->get();
 
-            // Mapear asistencias ya registradas ese día en esa materia y turno
             $asistenciasExistentes = Asistencia::where('materia_id', $materiaSeleccionada->id)
                 ->where('fecha', $fecha)
-                ->where('turno', $turno)
-                ->pluck('asistio', 'alumno_id')
-                ->toArray();
+                ->get()
+                ->keyBy('alumno_id');
         }
 
         return view('asistencias.index', compact(
@@ -76,39 +72,86 @@ class AsistenciaController extends Controller
 
     public function store(Request $request)
     {
+        Log::info('=== INICIO ASISTENCIA STORE ===', [
+            'all_input' => $request->all(),
+            'asistencia_raw' => $request->input('asistencia'),
+        ]);
+
         $request->validate([
             'materia_id' => 'required|exists:materias,id',
             'fecha'      => 'required|date',
             'turno'      => 'required|in:mañana,tarde,noche',
-            'asistencias'=> 'nullable|array',
+            'asistencia' => 'nullable|array',
+            'asistencia.*.hora_1' => 'required|in:presente,ausente,justificado',
+            'asistencia.*.hora_2' => 'required|in:presente,ausente,justificado',
+            'asistencia.*.hora_3' => 'required|in:presente,ausente,justificado',
+            'asistencia.*.hora_4' => 'required|in:presente,ausente,justificado',
         ]);
 
         $materiaId = $request->materia_id;
         $fecha = $request->fecha;
         $turno = $request->turno;
-        $checks = $request->input('asistencias', []);
+        $datosAlumnos = $request->input('asistencia', []);
 
-        // Obtener todos los alumnos que debían estar presentes en ese turno
         $materia = Materia::findOrFail($materiaId);
         $alumnosIds = $materia->alumnos()
             ->wherePivot('turno', $turno)
             ->pluck('alumnos.id');
 
-        foreach ($alumnosIds as $alumnoId) {
-            $asistio = isset($checks[$alumnoId]) ? 1 : 0;
+        Log::info('Datos resueltos en store', [
+            'materia_id' => $materiaId,
+            'fecha' => $fecha,
+            'turno' => $turno,
+            'alumnos_ids_pivot' => $alumnosIds->toArray(),
+            'keys_datos_alumnos' => array_keys($datosAlumnos),
+        ]);
 
-            Asistencia::updateOrCreate(
+        foreach ($alumnosIds as $alumnoId) {
+            $horasAlumno = $datosAlumnos[$alumnoId] ?? null;
+
+            Log::debug("Procesando alumno_id={$alumnoId}", [
+                'encontrado_en_request' => !is_null($horasAlumno),
+                'horasAlumno' => $horasAlumno,
+            ]);
+
+            $h1 = $horasAlumno['hora_1'] ?? 'presente';
+            $h2 = $horasAlumno['hora_2'] ?? 'presente';
+            $h3 = $horasAlumno['hora_3'] ?? 'presente';
+            $h4 = $horasAlumno['hora_4'] ?? 'presente';
+
+            $validas = collect([$h1, $h2, $h3, $h4])
+                ->filter(fn ($estado) => in_array($estado, ['presente', 'justificado']))
+                ->count();
+
+            $porcentaje = ($validas / 4) * 100;
+
+            $registro = Asistencia::updateOrCreate(
                 [
-                    'alumno_id'  => $alumnoId,
                     'materia_id' => $materiaId,
+                    'alumno_id'  => $alumnoId,
                     'fecha'      => $fecha,
-                    'turno'      => $turno,
                 ],
                 [
-                    'asistio'    => $asistio,
+                    'turno'      => $turno,
+                    'hora_1'     => $h1,
+                    'hora_2'     => $h2,
+                    'hora_3'     => $h3,
+                    'hora_4'     => $h4,
+                    'porcentaje' => $porcentaje,
                 ]
             );
+
+            Log::info("Guardado alumno_id={$alumnoId}", [
+                'id' => $registro->id,
+                'hora_1' => $registro->hora_1,
+                'hora_2' => $registro->hora_2,
+                'hora_3' => $registro->hora_3,
+                'hora_4' => $registro->hora_4,
+                'porcentaje' => $registro->porcentaje,
+            ]);
         }
+
+        Log::info('=== FIN ASISTENCIA STORE ===');
 
         return redirect()->route('asistencias.index', [
             'materia_id' => $materiaId,

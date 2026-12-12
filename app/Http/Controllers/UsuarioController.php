@@ -42,18 +42,44 @@ class UsuarioController extends Controller
 
     public function destroy(User $usuario)
     {
-        // Validación de seguridad: no permitir borrar al Administrador principal
+        if (auth()->id() === $usuario->id) {
+            return redirect()->route('usuarios.index')
+                ->with('error', 'No puedes eliminar tu propio usuario mientras tienes sesión activa.');
+        }
+
         if ($usuario->email === 'admin@admin.com' || $usuario->hasRole('Administrador') || $usuario->hasRole('administrador')) {
-            return redirect()->route('usuarios.index')->with('error', 'El usuario Administrador no puede ser eliminado del sistema.');
+            return redirect()->route('usuarios.index')
+                ->with('error', 'El usuario Administrador no puede ser eliminado del sistema.');
         }
 
         $persona = $usuario->persona;
-        $usuario->delete();
 
         if ($persona) {
-            $persona->delete();
+            $dependencias = [];
+
+            if ($persona->alumno()->exists()) {
+                $dependencias[] = 'un registro de alumno';
+            }
+
+            if ($persona->profesor()->exists()) {
+                $dependencias[] = 'un registro de profesor';
+            }
+
+            if (!empty($dependencias)) {
+                return redirect()->route('usuarios.index')
+                    ->with('error', 'No se puede eliminar el usuario porque está vinculado a ' . implode(' y ', $dependencias) . '.');
+            }
         }
 
-        return redirect()->route('usuarios.index')->with('success', 'Usuario eliminado exitosamente.');
+        DB::transaction(function () use ($usuario, $persona) {
+            $usuario->delete();
+
+            if ($persona) {
+                $persona->delete();
+            }
+        });
+
+        return redirect()->route('usuarios.index')
+            ->with('success', 'Usuario eliminado exitosamente.');
     }
 }

@@ -50,6 +50,15 @@ class AlumnoMateriaController extends Controller
 
     public function destroy(Materia $materia, Alumno $alumno)
     {
+        $tieneAsistencias = $materia->asistencias()
+            ->where('alumno_id', $alumno->id)
+            ->exists();
+
+        if ($tieneAsistencias) {
+            return redirect()->route('matricular-alumnos.index')
+                ->with('error', 'No se puede quitar la matriculación porque el alumno ya tiene asistencias registradas en esta materia.');
+        }
+
         $alumno->materias()->detach($materia->id);
 
         return redirect()->route('matricular-alumnos.index')

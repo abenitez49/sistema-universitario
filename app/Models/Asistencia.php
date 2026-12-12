@@ -16,7 +16,16 @@ class Asistencia extends Model
         'materia_id',
         'fecha',
         'turno',
-        'asistio',
+        'hora_1',
+        'hora_2',
+        'hora_3',
+        'hora_4',
+        'porcentaje',
+    ];
+
+    protected $casts = [
+        'fecha' => 'date',
+        'porcentaje' => 'decimal:2',
     ];
 
     public function alumno()

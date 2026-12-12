@@ -69,10 +69,25 @@ class MateriaController extends Controller
 
     public function destroy(Materia $materia)
     {
-        // Desvincular relaciones previas para evitar conflictos de claves foráneas
-        $materia->profesores()->detach();
-        $materia->alumnos()->detach();
-        $materia->asistencias()->delete();
+        $motivos = [];
+
+        if ($materia->alumnos()->exists()) {
+            $motivos[] = 'alumnos matriculados';
+        }
+
+        if ($materia->profesores()->exists()) {
+            $motivos[] = 'profesores asignados';
+        }
+
+        if ($materia->asistencias()->exists()) {
+            $motivos[] = 'registros de asistencia';
+        }
+
+        if (!empty($motivos)) {
+            return redirect()->route('materias.index')
+                ->with('error', 'No se puede eliminar la materia porque tiene ' . implode(', ', $motivos) . '.');
+        }
+
         $materia->delete();
 
         return redirect()->route('materias.index')
