@@ -7,6 +7,7 @@ use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\ProfesorController;
 use App\Http\Controllers\MateriaProfesorController;
 use App\Http\Controllers\AlumnoMateriaController;
+use App\Http\Controllers\NotaMateriaController;
 use App\Http\Controllers\AsistenciaController;
 use Illuminate\Support\Facades\Route;
 use App\Models\User;
@@ -77,6 +78,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MÓDULOS DE ASISTENCIA
     Route::get('asistencias', [AsistenciaController::class, 'index'])->name('asistencias.index');
     Route::post('asistencias', [AsistenciaController::class, 'store'])->name('asistencias.store');
+
+    // MÓDULOS DE NOTAS
+    Route::get('/notas', [NotaMateriaController::class, 'index'])->name('notas.index');
+    Route::post('/notas', [NotaMateriaController::class, 'store'])->name('notas.store');
+    Route::delete('/notas/{notaMateria}', [NotaMateriaController::class, 'destroy'])->name('notas.destroy');
+    
+
 });
 
 require __DIR__.'/auth.php';
