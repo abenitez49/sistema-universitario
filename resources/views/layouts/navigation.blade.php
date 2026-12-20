@@ -126,47 +126,52 @@
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Notas</span>
             </a>
 
-            <a href="#" onclick="alert('Módulo de Horarios en construcción.'); return false;"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600">
+            <button type="button"
+                    onclick="abrirModuloDemo('horarios')"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600 text-left">
                 <svg class="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Horarios de Clase</span>
-            </a>
+            </button>
 
-            <a href="#" onclick="alert('Módulo de Calificaciones en construcción.'); return false;"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600">
+            <button type="button"
+                    onclick="abrirModuloDemo('calificaciones')"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600 text-left">
                 <svg class="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                 </svg>
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Calificaciones</span>
-            </a>
+            </button>
 
-            <a href="#" onclick="alert('Malla Curricular en construcción.'); return false;"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600">
+            <button type="button"
+                    onclick="abrirModuloDemo('malla')"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600 text-left">
                 <svg class="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                 </svg>
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Malla Curricular</span>
-            </a>
+            </button>
 
             <div class="px-1 mt-6 mb-2 text-[11px] font-bold text-slate-400 uppercase tracking-widest overflow-hidden whitespace-nowrap">Gestión</div>
 
-            <a href="#" onclick="alert('Módulo de Gestión de Solicitudes en construcción.'); return false;"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600">
+            <button type="button"
+                    onclick="abrirModuloDemo('solicitudes')"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600 text-left">
                 <svg class="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                 </svg>
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Gestionar Solicitudes</span>
-            </a>
+            </button>
 
-            <a href="#" onclick="alert('Módulo de Reglamentos Institucionales en construcción.'); return false;"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600">
+            <button type="button"
+                    onclick="abrirModuloDemo('reglamentos')"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer text-slate-600 hover:bg-white hover:text-blue-600 text-left">
                 <svg class="w-5 h-5 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                 </svg>
                 <span class="whitespace-nowrap overflow-hidden text-ellipsis">Reglamentos</span>
-            </a>
+            </button>
         @endhasanyrole
 
         <!-- MÓDULO DE CONFIGURACIÓN (Solo Administradores) -->
@@ -185,3 +190,131 @@
 
     </nav>
 </aside>
+
+<!-- MODAL DEMO MÓDULOS EN CONSTRUCCIÓN -->
+<div id="demoModuloModal"
+     style="display:none; position:fixed; inset:0; z-index:2147483647; background:rgba(15,23,42,.65); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:16px;"
+     onclick="if(event.target === this) cerrarModuloDemo()">
+    <div style="width:100%; max-width:520px; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,.35); font-family:system-ui,-apple-system,sans-serif;">
+        <div id="demoModuloHeader" style="padding:22px 24px; color:#fff; background:linear-gradient(135deg,#2563eb,#4f46e5); position:relative;">
+            <button type="button" onclick="cerrarModuloDemo()"
+                    style="position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:999px; border:none; background:rgba(255,255,255,.2); color:#fff; font-weight:700; cursor:pointer;">✕</button>
+            <div id="demoModuloBadge" style="display:inline-block; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.2); margin-bottom:8px;"></div>
+            <h3 id="demoModuloTitulo" style="margin:0; font-size:20px; font-weight:700;"></h3>
+            <p id="demoModuloSub" style="margin:4px 0 0; font-size:13px; opacity:.92;"></p>
+        </div>
+
+        <div style="padding:20px 24px;">
+            <div id="demoModuloLista" style="border:1px solid #e2e8f0; border-radius:14px; background:#f8fafc; overflow:hidden;"></div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:18px; gap:12px;">
+                <span style="font-size:12px; color:#64748b;">Vista previa ficticia · Proyecto universitario</span>
+                <button type="button" onclick="cerrarModuloDemo()"
+                        style="padding:9px 20px; border-radius:10px; border:none; background:#0f172a; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const modal = document.getElementById('demoModuloModal');
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+    })();
+
+    const MODULOS_DEMO = {
+        horarios: {
+            titulo: 'Horarios de Clase',
+            sub: 'Módulo de Horarios en construcción.',
+            badge: 'Vista previa ficticia · Turno Noche',
+            bg: 'linear-gradient(135deg,#2563eb,#4f46e5)',
+            filas: [
+                ['Lun / Mié', '18:30 - 20:10', 'Algoritmos Cuánticos · Aula Nebula 4B'],
+                ['Mar / Jue', '20:20 - 22:00', 'Arquitectura de Drones · Lab 09'],
+                ['Vie', '19:00 - 20:40', 'Ética de Robots Mayordomos · Auditorio Cero']
+            ]
+        },
+        calificaciones: {
+            titulo: 'Calificaciones',
+            sub: 'Módulo de Calificaciones en construcción.',
+            badge: 'Simulador académico · Datos de prueba',
+            bg: 'linear-gradient(135deg,#059669,#0d9488)',
+            filas: [
+                ['Promedio Galáctico', '96.4 / 100', 'Top 1% de la facultad'],
+                ['Beca Café Infinito', 'Activa', 'Incluye recargas ilimitadas'],
+                ['Créditos Extra', '+18 pts', 'Por domar una impresora rebelde']
+            ]
+        },
+        malla: {
+            titulo: 'Malla Curricular',
+            sub: 'Malla Curricular en construcción.',
+            badge: 'Plan 2099 · Borrador experimental',
+            bg: 'linear-gradient(135deg,#7c3aed,#9333ea)',
+            filas: [
+                ['Semestre 01', 'Fundamentos de CSS Centrado', '4 Créditos'],
+                ['Semestre 05', 'Depuración por Telepatía', '6 Créditos'],
+                ['Semestre 10', 'Tesis: Cómo Cerrar 400 Pestañas', '12 Créditos']
+            ]
+        },
+        solicitudes: {
+            titulo: 'Gestionar Solicitudes',
+            sub: 'Módulo de Gestión de Solicitudes en construcción.',
+            badge: 'Mesa de ayuda · Estado ficticio',
+            bg: 'linear-gradient(135deg,#d97706,#ea580c)',
+            filas: [
+                ['#SOL-404', 'Justificativo por abducción leve', 'En revisión'],
+                ['#SOL-777', 'Cambio a pupitre ergonómico', 'Aprobado'],
+                ['#SOL-909', 'Extensión de entrega (7 siglos)', 'Pendiente']
+            ]
+        },
+        reglamentos: {
+            titulo: 'Reglamentos',
+            sub: 'Módulo de Reglamentos Institucionales en construcción.',
+            badge: 'Normativa demo · No vinculante',
+            bg: 'linear-gradient(135deg,#334155,#0f172a)',
+            filas: [
+                ['Art. 12', 'Prohibido compilar en producción un viernes', 'Vigente'],
+                ['Art. 42', 'La siesta post-parcial es patrimonio', 'Recomendado'],
+                ['Art. 108', 'Todo bug documentado pasa a ser feature', 'En debate']
+            ]
+        }
+    };
+
+    function abrirModuloDemo(key) {
+        const modal = document.getElementById('demoModuloModal');
+        if (!modal) return;
+
+        if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+
+        const m = MODULOS_DEMO[key] || MODULOS_DEMO.horarios;
+        document.getElementById('demoModuloHeader').style.background = m.bg;
+        document.getElementById('demoModuloBadge').textContent = m.badge;
+        document.getElementById('demoModuloTitulo').textContent = m.titulo;
+        document.getElementById('demoModuloSub').textContent = m.sub;
+
+        document.getElementById('demoModuloLista').innerHTML = m.filas.map((f, i) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;${i ? 'border-top:1px solid #e2e8f0;' : ''}">
+                <div>
+                    <div style="font-size:13px;font-weight:700;color:#0f172a;">${f[0]}</div>
+                    <div style="font-size:12px;color:#64748b;">${f[2]}</div>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:#334155;background:#fff;border:1px solid #cbd5e1;padding:4px 9px;border-radius:8px;white-space:nowrap;">${f[1]}</span>
+            </div>
+        `).join('');
+
+        modal.style.display = 'flex';
+    }
+
+    function cerrarModuloDemo() {
+        const modal = document.getElementById('demoModuloModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') cerrarModuloDemo();
+    });
+</script>
