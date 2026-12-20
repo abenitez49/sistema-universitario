@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
         $user = User::factory()->create([
             'persona_id' => $persona->id,
             'email' => 'admin@admin.com',   
+            'username' => 'admin'
         ]);
 
         // 4. Asignar el rol al usuario
